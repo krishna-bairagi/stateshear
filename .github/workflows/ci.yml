@@ -23,22 +23,22 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install base + dev test tools (CPU-only pure Python + NumPy)
         run: |
-          uv venv
+          uv venv --clear
           uv pip install -e . pytest hypothesis mypy ruff
       - name: Ruff lint
-        run: uv run ruff check src tests examples
+        run: uv run --no-sync ruff check src tests examples
       - name: Strict mypy
-        run: uv run mypy --strict src
+        run: uv run --no-sync mypy --strict src
       - name: Pytest suite (core + regressions + differential fuzz)
         env:
           HF_HUB_OFFLINE: "1"
-        run: uv run pytest -v
+        run: uv run --no-sync pytest -v
       - name: StateShearBench under python -O
-        run: uv run python -O -m stateshear.cli bench
+        run: uv run --no-sync python -O -m stateshear.cli bench
       - name: Demo and example 02
         run: |
-          uv run stateshear demo
-          uv run python examples/02_pytest_rollback_contract.py
+          uv run --no-sync stateshear demo
+          uv run --no-sync python examples/02_pytest_rollback_contract.py
 
   wheel-smoke:
     runs-on: ubuntu-latest
@@ -51,7 +51,7 @@ jobs:
         run: uv build
       - name: Smoke-test isolated pure-Python/NumPy wheel (no pytest/torch/transformers)
         run: |
-          uv venv /tmp/wheel-venv
+          uv venv --clear /tmp/wheel-venv
           uv pip install --python /tmp/wheel-venv/bin/python dist/*.whl
           /tmp/wheel-venv/bin/python -c "
           import stateshear

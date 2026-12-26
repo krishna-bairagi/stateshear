@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -29,8 +30,8 @@ class LiveAdapterResult:
 def require_transformers() -> tuple[Any, Any]:
     """Import `torch` and `transformers`, validating minimum supported API."""
     try:
-        import torch
-        import transformers
+        torch = importlib.import_module("torch")
+        transformers = importlib.import_module("transformers")
     except ImportError as exc:
         raise ImportError(
             "Live model adapters require optional dependencies: "

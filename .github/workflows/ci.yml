@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install base + dev test tools (CPU-only pure Python + NumPy)
+        run: |
+          uv venv
+          uv pip install -e . pytest hypothesis mypy ruff
+      - name: Ruff lint
+        run: uv run ruff check src tests examples
+      - name: Strict mypy
+        run: uv run mypy --strict src
+      - name: Pytest suite (core + regressions + differential fuzz)
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: uv run pytest -v
+      - name: StateShearBench under python -O
+        run: uv run python -O -m stateshear.cli bench
+      - name: Demo and example 02
+        run: |
+          uv run stateshear demo
+          uv run python examples/02_pytest_rollback_contract.py
+
+  wheel-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Smoke-test isolated pure-Python/NumPy wheel (no pytest/torch/transformers)
+        run: |
+          uv venv /tmp/wheel-venv
+          uv pip install --python /tmp/wheel-venv/bin/python dist/*.whl
+          /tmp/wheel-venv/bin/python -c "
+          import stateshear
+          for forbidden in ('pytest', 'torch', 'transformers'):
+              try:
+                  __import__(forbidden)
+                  raise AssertionError(f'Unexpected dependency installed: {forbidden}')
+              except ImportError:
+                  pass
+          assert stateshear.run_benchmark().failed_cases == 0
+          print('Isolated wheel smoke OK:', stateshear.__version__)
+          "
+          /tmp/wheel-venv/bin/stateshear demo --json > /dev/null
+          /tmp/wheel-venv/bin/stateshear bench

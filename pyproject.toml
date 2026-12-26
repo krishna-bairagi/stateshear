@@ -1,0 +1,83 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stateshear"
+version = "0.1.0"
+description = "Catch hybrid LLM (SSM / Mamba-2 / Gated-DeltaNet / Qwen3-Next) recurrent-state time-shear, beam history grafts, and padding decay before they silently corrupt outputs. Zero GPUs."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "Krishna Bairagi" }]
+keywords = [
+    "ssm",
+    "mamba",
+    "mamba2",
+    "gated-deltanet",
+    "qwen3-next",
+    "hybrid-llm",
+    "kv-cache",
+    "speculative-decoding",
+    "formal-verification",
+    "transformers",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.26",
+    "pydantic>=2.7",
+    "rich>=13.7",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+torch = ["torch>=2.4"]
+transformers = ["torch>=2.4", "transformers>=5.20"]
+dev = [
+    "hypothesis>=6.100",
+    "mypy>=1.11",
+    "pytest>=8.2",
+    "ruff>=0.6",
+    "torch>=2.4",
+    "transformers>=5.20",
+]
+
+[project.scripts]
+stateshear = "stateshear.cli:main"
+
+[project.entry-points.pytest11]
+stateshear = "stateshear.pytest_plugin"
+
+[project.urls]
+Homepage = "https://github.com/krishna-bairagi/stateshear"
+Repository = "https://github.com/krishna-bairagi/stateshear"
+Issues = "https://github.com/krishna-bairagi/stateshear/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stateshear"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501", "B008"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+disallow_any_generics = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
